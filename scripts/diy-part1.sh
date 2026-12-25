@@ -21,6 +21,7 @@ mkdir -p "$PKG_DIR"
 PLUGINS="
 luci-app-passwall|https://github.com/Openwrt-Passwall/openwrt-passwall|main|luci-app-passwall
 luci-app-openclash|https://github.com/vernesong/OpenClash|master|luci-app-openclash
+luci-app-lumen|https://github.com/xxosdev/luci-app-lumen|v1.2.1-r9|
 "
 
 clone() {
@@ -71,6 +72,15 @@ while IFS='|' read -r name url br sub; do
 done <<EOF
 $PLUGINS
 EOF
+
+# ---- Lumen v1.2.1-r9：修复 BusyBox ash 下 fd 10 清理死循环（ACME 签发）----
+LUMEN_CTL="$PKG_DIR/luci-app-lumen/root/usr/libexec/lumen/lumen-ctl"
+if [ -f "$LUMEN_CTL" ]; then
+  sed -i 's/for _fd in 3 4 5 6 7 8 9 10 11 12 1000; do/for _fd in 3 4 5 6 7 8 9 11 12 1000; do/' "$LUMEN_CTL"
+  echo "✅ lumen-ctl 已修补 fd 10 死循环"
+else
+  echo "::warning::未找到 $LUMEN_CTL，跳过 Lumen 补丁"
+fi
 
 # ---- ddnsto：已改用官方 feeds（linkease/nas-packages + nas-packages-luci）----
 # 见 .github/workflows/build.yml 的 Update & install feeds 步骤。
